@@ -170,7 +170,7 @@ export function renderChapter(ch: Chapter, ctx: ViewCtx): ChapterView {
   const el = h("article", "chapter");
   const cleanup: (() => void)[] = [];
   const head = h("header", "ch-head");
-  head.append(h("div", "ch-num", `Kapitel ${ch.num}`), h("h1", "", ch.title), html(ch.lead, "lead"));
+  head.append(h("h1", "", `${ch.num}. ${ch.title}`), html(ch.lead, "lead"));
   el.append(head);
   for (const b of ch.blocks) el.append(blockView(b, ctx, cleanup));
   return { el, destroy: () => cleanup.forEach((f) => f()) };

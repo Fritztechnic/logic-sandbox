@@ -313,7 +313,7 @@ export class Editor {
     const cw = this.canvas.clientWidth;
     const ch = this.canvas.clientHeight;
     const zoom = Math.min(
-      1.1,
+      1.7,
       Math.max(0.05, Math.min((cw - 60) / Math.max(1, maxX - minX), (ch - 60) / Math.max(1, maxY - minY)))
     );
     this.view.zoom = zoom;

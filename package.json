@@ -16,7 +16,7 @@
     "vite": "^5.4.0"
   },
   "dependencies": {
-    "@fontsource-variable/jetbrains-mono": "^5.3.0",
-    "@fontsource-variable/schibsted-grotesk": "^5.3.0"
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1"
   }
 }

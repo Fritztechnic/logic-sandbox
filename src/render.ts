@@ -2,25 +2,35 @@ import { Circuit, groupHeaderRows, groupPinPoint } from "./circuit";
 import { ExpandedFrame } from "./expand";
 import { wireCurve, curvePoint } from "./geometry";
 import { KIND_INFO, layoutOf, portWidths } from "./logic";
+import { getSymbols, getTheme } from "./theme";
 import { WireStyle, getWireRoutes, pointAtPolyline } from "./route";
 import { CELL, Comp, EditorState, Point, View, maskOf } from "./types";
 
-const C = {
-  bg: "#0a0f10",
-  gridMinor: "rgba(230,239,236,0.1)",
-  gridMajor: "rgba(184,240,74,0.22)",
-  box: "#0f181b",
-  boxSel: "#16262b",
-  border: "#2a3d43",
-  borderSel: "#5ad1e6",
-  borderErr: "#f0b44c",
-  title: "#e6efec",
-  muted: "#88a09e",
-  off: "#36484d",
-  on: "#b8f04a",
-  bus: "#5ad1e6",
-  err: "#ff7a6b",
-  pin: "#0a0f10",
+const PALETTES = {
+  light: {
+    bg: "#fbfcfd", gridMinor: "rgba(22,32,51,0.13)", gridMajor: "rgba(22,32,51,0.32)",
+    box: "#ffffff", boxSel: "#e4ecfb", border: "#5b6678", borderSel: "#1f4fbf", borderErr: "#a85b00",
+    title: "#162033", muted: "#4d596b", off: "#8a94a3", on: "#0b8a3e", bus: "#1f4fbf", err: "#c22f1d",
+    pin: "#ffffff", labelBg: "#fffffff2", onText: "#ffffff", tint: "rgba(31,79,191,0.08)",
+    tintLine: "rgba(31,79,191,0.4)",
+  },
+  dark: {
+    bg: "#12161d", gridMinor: "rgba(230,235,242,0.1)", gridMajor: "rgba(230,235,242,0.24)",
+    box: "#1b212b", boxSel: "#243149", border: "#7b879a", borderSel: "#8fb0ff", borderErr: "#f0b44c",
+    title: "#eef1f6", muted: "#aab4c3", off: "#5a6474", on: "#4fd67f", bus: "#8fb0ff", err: "#ff7a6b",
+    pin: "#12161d", labelBg: "#1b212bf2", onText: "#08150d", tint: "rgba(143,176,255,0.08)",
+    tintLine: "rgba(143,176,255,0.4)",
+  },
+};
+let C = PALETTES.light;
+
+const MONO = `"Atkinson Hyperlegible Mono Variable", ui-monospace, monospace`;
+const SANS = `"Atkinson Hyperlegible Next Variable", system-ui, sans-serif`;
+
+/** Schaltzeichen nach DIN EN 60617-12: Kennzeichen und ob der Ausgang negiert ist. */
+const DIN: Record<string, [string, boolean]> = {
+  and: ["&", false], nand: ["&", true], or: ["≥1", false], nor: ["≥1", true],
+  xor: ["=1", false], xnor: ["=1", true], not: ["1", true], buf: ["1", false],
 };
 
 export function signalColor(value: number, width: number): string {
@@ -39,6 +49,7 @@ function fmtValue(v: number, width: number, format: "bin" | "hex" | "dec" = "hex
 
 export class Renderer {
   private gridPattern: CanvasPattern | null = null;
+  private gridTheme = "";
   /** Aktuelle Kabelführung – wird bei jedem draw() gesetzt. */
   private style: WireStyle = "ortho";
   /** Sichtbarer Taktzustand beim Laufen (null = echten Wert zeigen). */
@@ -67,6 +78,11 @@ export class Renderer {
     this.style = options.wireStyle ?? "ortho";
     this.clockPulse = options.clockPulse ?? null;
     this.clockNet = circuit.clockNet();
+    C = PALETTES[getTheme()];
+    if (this.gridTheme !== getTheme()) {
+      this.gridTheme = getTheme();
+      this.gridPattern = null;
+    }
     const { w, h, dpr } = this.resize();
     const ctx = this.canvas.getContext("2d")!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -98,12 +114,12 @@ export class Renderer {
       const titleH = fs * 2.4;
       ctx.beginPath();
       ctx.roundRect(x, y - titleH, w, h + titleH, 10);
-      ctx.fillStyle = "rgba(90,209,230,0.035)";
+      ctx.fillStyle = C.tint;
       ctx.fill();
-      ctx.strokeStyle = "rgba(90,209,230,0.34)";
+      ctx.strokeStyle = C.tintLine;
       ctx.lineWidth = 1 / Math.max(0.6, Math.min(1.4, zoom));
       ctx.stroke();
-      ctx.font = `600 ${fs}px "Schibsted Grotesk Variable", system-ui, sans-serif`;
+      ctx.font = `600 ${fs}px ${SANS}`;
       ctx.fillStyle = C.title;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
@@ -194,13 +210,13 @@ export class Renderer {
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       if (selected) {
-        ctx.strokeStyle = "rgba(90,209,230,0.3)";
+        ctx.strokeStyle = C.tintLine;
         ctx.lineWidth = width > 1 ? 9 : 6;
         stroke();
       }
       ctx.strokeStyle = invalid || looped ? C.err : signalColor(value, width);
       const scale = Math.max(0.6, Math.min(1.4, zoom));
-      ctx.lineWidth = (width > 1 ? 2.6 : 1.6) / scale;
+      ctx.lineWidth = (width > 1 ? 3 : value ? 2.8 : 1.8) / scale;
       if (invalid || looped) ctx.setLineDash([6, 4]);
       stroke();
       ctx.setLineDash([]);
@@ -245,9 +261,9 @@ export class Renderer {
 
   private drawLabel(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, zoom: number): void {
     const fs = 10 / Math.max(0.75, Math.min(1.6, zoom));
-    ctx.font = `${fs}px "JetBrains Mono Variable", ui-monospace, monospace`;
+    ctx.font = `${fs}px ${MONO}`;
     const w = ctx.measureText(text).width + 8;
-    ctx.fillStyle = "#0d1416ee";
+    ctx.fillStyle = C.labelBg;
     ctx.strokeStyle = C.border;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -282,7 +298,7 @@ export class Renderer {
       ctx.roundRect(x, y, w, h, 6);
       ctx.fillStyle = selected ? C.boxSel : C.box;
       ctx.fill();
-      ctx.lineWidth = selected ? 1.6 : 1;
+      ctx.lineWidth = selected ? 2.2 : 1.4;
       ctx.strokeStyle = looped ? C.borderErr : selected ? C.borderSel : C.border;
       ctx.stroke();
 
@@ -309,17 +325,37 @@ export class Renderer {
 
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.font = `600 ${fs}px "JetBrains Mono Variable", ui-monospace, monospace`;
+    ctx.font = `600 ${fs}px ${MONO}`;
     ctx.fillStyle = C.muted;
     if (!gate) ctx.fillText(comp.label.trim() || info.label, x + 7, y + 10);
 
     if (gate) {
       ctx.textAlign = "center";
-      ctx.font = `700 ${Math.max(9, 13 / Math.max(0.8, Math.min(1.5, zoom)))}px "JetBrains Mono Variable", ui-monospace, monospace`;
+      ctx.font = `700 ${Math.max(9, 13 / Math.max(0.8, Math.min(1.5, zoom)))}px ${MONO}`;
       ctx.fillStyle = C.title;
-      ctx.fillText(comp.label.trim() || info.label, x + w / 2, cy - (comp.width > 1 ? 5 : 0));
+      const din = getSymbols() === "din" ? DIN[comp.kind] : undefined;
+      if (din) {
+        ctx.font = `700 18px ${MONO}`;
+        ctx.fillText(din[0], x + w / 2, y + 15);
+        ctx.font = `${fs}px ${MONO}`;
+        ctx.fillStyle = C.muted;
+        ctx.fillText(comp.label.trim() || info.label, x + w / 2, y + h - 8);
+        if (din[1]) {
+          for (const p of layoutOf(comp).outs) {
+            ctx.beginPath();
+            ctx.arc(x + w + 6, y + p.fy * h, 5, 0, Math.PI * 2);
+            ctx.fillStyle = C.box;
+            ctx.fill();
+            ctx.strokeStyle = C.border;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+        }
+      } else {
+        ctx.fillText(comp.label.trim() || info.label, x + w / 2, cy - (comp.width > 1 ? 5 : 0));
+      }
       if (comp.width > 1) {
-        ctx.font = `${fs}px "JetBrains Mono Variable", ui-monospace, monospace`;
+        ctx.font = `${fs}px ${MONO}`;
         ctx.fillStyle = C.bus;
         ctx.fillText(`${comp.width} Bit`, x + w / 2, cy + 10);
       }
@@ -334,7 +370,7 @@ export class Renderer {
       }
       case "output": {
         const v = circuit.inputValues(comp)[0] ?? 0;
-        this.drawBits(ctx, v & m, comp.width, x + 8, cy + 2, w - 16, comp.format);
+        this.drawBits(ctx, v & m, comp.width, x + 19, cy + 3, w - 25, comp.format);
         break;
       }
       case "clock": {
@@ -344,7 +380,7 @@ export class Renderer {
         ctx.arc(x + w - 16, cy + 2, 6, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = C.muted;
-        ctx.font = `${fs}px "JetBrains Mono Variable", ui-monospace, monospace`;
+        ctx.font = `${fs}px ${MONO}`;
         ctx.textAlign = "left";
         ctx.fillText(`÷${comp.div}`, x + 8, cy + 4);
         break;
@@ -352,7 +388,7 @@ export class Renderer {
       case "dff":
       case "latch": {
         ctx.fillStyle = C.title;
-        ctx.font = `600 ${fs}px "JetBrains Mono Variable", ui-monospace, monospace`;
+        ctx.font = `600 ${fs}px ${MONO}`;
         ctx.textAlign = "left";
         ctx.fillText(`Q=${fmtValue(comp.outs[0] ?? 0, comp.width, comp.format)}`, x + 8, cy + 8);
         break;
@@ -361,14 +397,14 @@ export class Renderer {
       case "joiner": {
         ctx.textAlign = "center";
         ctx.fillStyle = C.bus;
-        ctx.font = `600 ${fs}px "JetBrains Mono Variable", ui-monospace, monospace`;
+        ctx.font = `600 ${fs}px ${MONO}`;
         ctx.fillText(`${comp.width} Bit`, x + w / 2, y + 10);
         break;
       }
       case "rom":
       case "ram": {
         ctx.fillStyle = C.muted;
-        ctx.font = `600 ${fs}px "JetBrains Mono Variable", ui-monospace, monospace`;
+        ctx.font = `600 ${fs}px ${MONO}`;
         ctx.fillText(`${comp.addrWidth}b Adr.`, x + 8, y + 11);
         ctx.fillText(`${comp.dataWidth}b Daten`, x + 8, y + 11 + fs + 3);
         const outv = comp.outs[0] ?? 0;
@@ -391,7 +427,7 @@ export class Renderer {
     const m = maskOf(width);
     const v = value & m;
     if (width <= 8) {
-      const size = Math.max(6, Math.min(12, avail / width - 2));
+      const size = Math.max(6, Math.min(width === 1 ? 17 : 13, avail / width - 2));
       const gap = 2;
       let sx = x;
       for (let i = width - 1; i >= 0; i--) {
@@ -403,11 +439,17 @@ export class Renderer {
         ctx.roundRect(sx, cy - size / 2, size, size, 2);
         ctx.fill();
         ctx.stroke();
+        if (size >= 10) {
+          ctx.fillStyle = bit ? C.onText : C.title;
+          ctx.font = `700 ${size - 3}px ${MONO}`;
+          ctx.textAlign = "center";
+          ctx.fillText(String(bit), sx + size / 2, cy + 0.5);
+        }
         sx += size + gap;
       }
     } else {
       ctx.textAlign = "left";
-      ctx.font = `600 11px "JetBrains Mono Variable", ui-monospace, monospace`;
+      ctx.font = `600 11px ${MONO}`;
       ctx.fillStyle = signalColor(v, width);
       ctx.fillText(fmtValue(v, width, format), x, cy);
     }
@@ -442,7 +484,7 @@ export class Renderer {
       ctx.lineWidth = hovered ? 2 : 1.2;
       ctx.strokeStyle = hovered ? C.title : C.pin;
       ctx.stroke();
-      ctx.font = `${fs}px "JetBrains Mono Variable", ui-monospace, monospace`;
+      ctx.font = `${fs}px ${MONO}`;
       ctx.fillStyle = C.muted;
       ctx.textBaseline = "middle";
       if (left) {
@@ -481,7 +523,7 @@ export class Renderer {
       ctx.roundRect(x, y, w, h, 7);
       ctx.fillStyle = selected ? C.boxSel : C.box;
       ctx.fill();
-      ctx.lineWidth = selected ? 1.6 : 1;
+      ctx.lineWidth = selected ? 2.2 : 1.4;
       ctx.strokeStyle = selected ? C.borderSel : C.border;
       ctx.stroke();
 
@@ -495,7 +537,7 @@ export class Renderer {
       const fs = Math.max(6, Math.min(9 / Math.max(0.7, Math.min(1.5, zoom)), header * 0.62));
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.font = `600 ${fs}px "Schibsted Grotesk Variable", system-ui, sans-serif`;
+      ctx.font = `600 ${fs}px ${SANS}`;
       ctx.fillStyle = C.title;
       ctx.fillText(group.name, x + 6, y + header / 2, Math.max(8, w - 12));
 
@@ -503,7 +545,7 @@ export class Renderer {
       const spacing = (h - header) / count;
       const pinFs = Math.max(5, Math.min(8 / Math.max(0.8, Math.min(1.5, zoom)), spacing * 0.85));
       const radius = Math.max(2, Math.min(3.6, spacing / 2.6));
-      ctx.font = `${pinFs}px "JetBrains Mono Variable", ui-monospace, monospace`;
+      ctx.font = `${pinFs}px ${MONO}`;
       ctx.textBaseline = "middle";
       const showLabels = spacing >= 10 && w >= 60;
       const maxLabel = Math.max(8, w / 2 - 12);
@@ -546,7 +588,7 @@ export class Renderer {
     const h = Math.abs(box.y2 - box.y1);
     ctx.beginPath();
     ctx.rect(x, y, w, h);
-    ctx.fillStyle = "rgba(90,209,230,0.08)";
+    ctx.fillStyle = C.tint;
     ctx.fill();
     ctx.setLineDash([5, 4]);
     ctx.strokeStyle = C.borderSel;
@@ -592,7 +634,7 @@ export class Renderer {
     ctx.save();
     ctx.setLineDash([7, 5]);
     ctx.lineWidth = 2;
-    ctx.strokeStyle = "#c9f56f";
+    ctx.strokeStyle = C.on;
     for (const p of pv.pairs) {
       const midX = (p.a.x + p.b.x) / 2;
       ctx.beginPath();

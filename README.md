@@ -15,14 +15,23 @@ npm test        # Simulations-, Router-, CPU- und Tutorial-Tests
 npm run build   # tsc + statischer Build nach dist/
 ```
 
-Statischer Build, kein Backend. Schriften (Schibsted Grotesk, JetBrains Mono)
-werden lokal aus `@fontsource-variable` gebündelt.
+Statischer Build, kein Backend, keine externen Anfragen. Die Schriften
+(Atkinson Hyperlegible Next und Mono) werden lokal gebündelt. Alle Daten
+bleiben im Browser (localStorage).
+
+## Im Unterricht
+
+- Helles Design für den Beamer (Standard), dunkel unter **Ansicht**.
+- **Ansicht → DIN-Schaltzeichen** zeigt `&`, `≥1`, `=1` mit Negationskreis.
+- **Wahrheitstabelle** probiert alle Eingänge durch (bis 6 Bit), zum Kopieren oder Drucken.
+- **Rückgängig** mit Strg+Z, auch nach „Alles löschen“.
+- Die Anleitung (`/cpu8bit/`) lässt sich kapitelweise drucken.
 
 ## Design
 
-Messplatz-Optik: tiefes Teal-Schwarz, Signalgrün = logisch 1, Cyan = Bus,
-Bernstein = Warnung. Alle Farben liegen als Variablen in `src/styles.css`
-und `src/tutorial/tutorial.css`; die Canvas-Palette in `src/render.ts`.
+Grün (und dicker) bedeutet logisch 1, Blau ist Bus und Bedienung. Farben liegen
+als Variablen in `src/styles.css` und `src/tutorial/tutorial.css`, die
+Canvas-Palette in `src/render.ts`.
 
 ## Betrieb
 
