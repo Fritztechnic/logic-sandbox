@@ -1,3 +1,6 @@
+import { History } from "./history";
+import { truthTable } from "./truthtable";
+import { getSymbols, getTheme, setSymbols, setTheme } from "./theme";
 import { Circuit, SerializedCircuit } from "./circuit";
 import { Editor } from "./editor";
 import { Renderer } from "./render";
@@ -138,7 +141,7 @@ function tabTitle(kind: TabKind): string {
   if (kind === "expanded") return "Entpackt";
   if (kind === "code") return "Code";
   if (kind === "module") return "Modul";
-  return "Gesamtansicht";
+  return "Schaltung";
 }
 
 export class App {
@@ -227,6 +230,7 @@ export class App {
     }
     this.circuit.rebuild();
     this.circuit.reset();
+    this.historyOf(this.circuit);
     this.syncAsmWidth();
     // Gemerkten Tab erst anwenden, wenn die Schaltung geladen ist.
     if (this.tabs.find((t) => t.id === this.activeTab)?.kind === "expanded") this.enterExpandedView();
@@ -242,6 +246,29 @@ export class App {
     const root = document.getElementById("palette")!;
     root.innerHTML = "";
 
+    KIND_GROUPS.forEach((group, gi) => {
+      const g = document.createElement("div");
+      g.className = "pal-group pal-basic";
+      const h = document.createElement("h4");
+      h.textContent = group;
+      g.appendChild(h);
+      PALETTE[gi].forEach((kind) => {
+        const info = KIND_INFO[kind];
+        const btn = document.createElement("button");
+        btn.className = "pal-item";
+        btn.dataset.kind = kind;
+        btn.title = `${info.hint}\n${shortDoc(kind)}`;
+        btn.innerHTML = `<span>${info.label}</span>`;
+        btn.addEventListener("click", () => this.setTool({ place: kind }));
+        g.appendChild(btn);
+      });
+      root.appendChild(g);
+    });
+
+    const ready = document.createElement("h4");
+    ready.className = "pal-heading";
+    ready.textContent = "Fertige Bausteine";
+    root.appendChild(ready);
     this.buildStdPalette(root);
 
     const modules = listModules().filter((m) => !m.builtin);
@@ -288,24 +315,6 @@ export class App {
       root.appendChild(g);
     }
 
-    KIND_GROUPS.forEach((group, gi) => {
-      const g = document.createElement("div");
-      g.className = "pal-group";
-      const h = document.createElement("h4");
-      h.textContent = group;
-      g.appendChild(h);
-      PALETTE[gi].forEach((kind) => {
-        const info = KIND_INFO[kind];
-        const btn = document.createElement("button");
-        btn.className = "pal-item";
-        btn.dataset.kind = kind;
-        btn.title = `${info.hint}\n${shortDoc(kind)}`;
-        btn.innerHTML = `<span class="icon">${info.icon}</span><span>${info.label}<span class="sub">${info.hint}</span></span>`;
-        btn.addEventListener("click", () => this.setTool({ place: kind }));
-        g.appendChild(btn);
-      });
-      root.appendChild(g);
-    });
     this.applyToolHighlight();
   }
 
@@ -430,6 +439,11 @@ export class App {
       examples.value = "";
     });
 
+    document.querySelectorAll<HTMLElement>("[data-example]").forEach((b) =>
+      b.addEventListener("click", () => this.loadExample(EXAMPLES[Number(b.dataset.example)].build))
+    );
+    this.buildClassroomTools();
+
     document.getElementById("btn-export")!.addEventListener("click", () =>
       store.downloadCircuit(this.circuit, listModules())
     );
@@ -480,11 +494,130 @@ export class App {
     });
   }
 
+  private buildClassroomTools(): void {
+    const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const menus = [...document.querySelectorAll<HTMLDetailsElement>("details.menu")];
+    document.addEventListener("click", (e) => {
+      const t = e.target as HTMLElement;
+      for (const m of menus) if (!m.contains(t) || t.closest(".menu-list button")) m.open = false;
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") for (const m of menus) m.open = false;
+    });
+
+    const paint = () => {
+      el("btn-theme").textContent = getTheme() === "dark" ? "Helles Design (Beamer)" : "Dunkles Design";
+      el("btn-symbols").textContent = getSymbols() === "din" ? "Gatter mit Namen zeigen" : "DIN-Schaltzeichen";
+      this.invalidate();
+    };
+    el("btn-theme").addEventListener("click", () => {
+      setTheme(getTheme() === "dark" ? "light" : "dark");
+      paint();
+    });
+    el("btn-symbols").addEventListener("click", () => {
+      setSymbols(getSymbols() === "din" ? "name" : "din");
+      paint();
+    });
+    paint();
+
+    el("btn-undo").addEventListener("click", () => this.travel("undo"));
+    el("btn-redo").addEventListener("click", () => this.travel("redo"));
+    window.addEventListener("pointerdown", () => (this.pointerDown = true), true);
+    window.addEventListener("pointerup", () => (this.pointerDown = false), true);
+
+    el("btn-help").addEventListener("click", () => el<HTMLDialogElement>("help-dialog").showModal());
+    el("btn-table").addEventListener("click", () => this.showTruthTable());
+    el("btn-table-print").addEventListener("click", () => window.print());
+    el("btn-table-copy").addEventListener("click", () => {
+      const rows = [...el("table-body").querySelectorAll("tr")];
+      const text = rows.map((r) => [...r.children].map((c) => c.textContent).join("\t")).join("\n");
+      navigator.clipboard.writeText(text).then(
+        () => (el("btn-table-copy").textContent = "Kopiert"),
+        () => (el("btn-table-copy").textContent = "Kopieren nicht möglich")
+      );
+    });
+  }
+
+  private showTruthTable(): void {
+    const body = document.getElementById("table-body")!;
+    const result = truthTable(this.circuit);
+    const ok = !("error" in result);
+    if (!ok) {
+      body.innerHTML = `<p>${esc(result.error)}</p>`;
+    } else {
+      const split = result.inputs.length;
+      const cells = (tag: string, list: (string | number)[]) =>
+        list.map((v, i) => `<${tag}${i === split ? ' class="split"' : ""}>${esc(String(v))}</${tag}>`).join("");
+      body.innerHTML = `<table><thead><tr>${cells("th", [...result.inputs, ...result.outputs])}</tr></thead><tbody>${result.rows
+        .map((r) => `<tr>${cells("td", r)}</tr>`)
+        .join("")}</tbody></table>`;
+    }
+    const copy = document.getElementById("btn-table-copy")!;
+    copy.textContent = "Kopieren";
+    copy.hidden = !ok;
+    document.getElementById("btn-table-print")!.hidden = !ok;
+    (document.getElementById("table-dialog") as HTMLDialogElement).showModal();
+  }
+
+  /** Je Schaltung (Hauptansicht bzw. Modul-Kopie) ein eigener Verlauf. */
+  private histories = new WeakMap<Circuit, History>();
+  private recordTimer = 0;
+  private pointerDown = false;
+
+  private historyOf(circuit: Circuit): History {
+    let h = this.histories.get(circuit);
+    if (!h) {
+      h = new History();
+      h.record(JSON.stringify(circuit.serialize()));
+      this.histories.set(circuit, h);
+    }
+    return h;
+  }
+
+  /** Erst festhalten, wenn die Maus losgelassen ist: ein Ziehen = ein Schritt. */
+  private scheduleRecord(): void {
+    clearTimeout(this.recordTimer);
+    const circuit = this.circuit;
+    this.recordTimer = window.setTimeout(() => this.flushRecord(circuit), 200);
+  }
+
+  private flushRecord(circuit: Circuit): void {
+    clearTimeout(this.recordTimer);
+    if (this.pointerDown) {
+      this.recordTimer = window.setTimeout(() => this.flushRecord(circuit), 200);
+      return;
+    }
+    this.historyOf(circuit).record(JSON.stringify(circuit.serialize()));
+  }
+
+  private travel(direction: "undo" | "redo"): void {
+    if (this.expandedView) return;
+    this.pointerDown = false;
+    this.flushRecord(this.circuit);
+    const state = this.historyOf(this.circuit)[direction]();
+    if (state === null) {
+      this.setStatus(direction === "undo" ? "Nichts zum Rückgängigmachen." : "Nichts zum Wiederholen.");
+      return;
+    }
+    this.circuit.load(JSON.parse(state));
+    this.circuit.rebuild();
+    this.editor.select(null);
+    this.afterStructural();
+    clearTimeout(this.recordTimer);
+    this.setStatus(direction === "undo" ? "Rückgängig gemacht." : "Wiederholt.");
+  }
+
   private bindKeys(): void {
     window.addEventListener("keydown", (e) => {
       const t = e.target as HTMLElement | null;
       if (t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) {
         if (e.key === "Escape") t.blur();
+        return;
+      }
+
+      if (document.querySelector("dialog[open]")) return;
+      if (e.key === "?") {
+        (document.getElementById("help-dialog") as HTMLDialogElement).showModal();
         return;
       }
 
@@ -515,7 +648,10 @@ export class App {
 
       if (e.ctrlKey || e.metaKey) {
         const k = e.key.toLowerCase();
-        if (k === "c") {
+        if (k === "z" || k === "y") {
+          e.preventDefault();
+          this.travel(k === "y" || e.shiftKey ? "redo" : "undo");
+        } else if (k === "c") {
           e.preventDefault();
           if (this.editor.copySelection()) {
             this.setStatus(`${this.editor.state.selected.length} Objekte kopiert.`);
@@ -972,6 +1108,7 @@ export class App {
     if (this.expandedView) this.refreshExpandedLayout();
     // Im Modul-Editor wird nur die Kopie bearbeitet – nicht die Hauptschaltung speichern.
     if (!this.editingActive()) store.saveLocal(this.circuit);
+    this.scheduleRecord();
     this.refreshProps();
     this.updateEmptyHint();
     this.updateStatus();
@@ -1003,6 +1140,7 @@ export class App {
     if (!this.expandedView) this.circuit.rebuild();
     // Auch die Anordnung der entpackten Ansicht dauerhaft sichern.
     if (!this.editingActive()) store.saveLocal(this.circuit);
+    this.scheduleRecord();
     this.refreshProps();
     this.updateEmptyHint();
     this.updateStatus();
@@ -1080,8 +1218,7 @@ export class App {
   private updateRouteButton(): void {
     const btn = document.getElementById("btn-route");
     if (!btn) return;
-    btn.textContent = this.wireStyle === "ortho" ? "Bahn: Ortho" : "Bahn: Kurven";
-    btn.classList.toggle("active", this.wireStyle === "ortho");
+    btn.textContent = this.wireStyle === "ortho" ? "Kabel: eckig" : "Kabel: geschwungen";
   }
 
   private toggleExpandedView(): void {
@@ -1207,11 +1344,7 @@ export class App {
       if (tab.kind === "code") this.applyCodeTab(true);
     }
     if (this.tabs.length === 0) {
-      this.tabs = (["circuit", "expanded", "code"] as TabKind[]).map((kind) => ({
-        id: `tab${this.tabSeq++}`,
-        kind,
-        title: tabTitle(kind),
-      }));
+      this.tabs = [{ id: `tab${this.tabSeq++}`, kind: "circuit", title: tabTitle("circuit") }];
       this.activeTab = this.tabs[0].id;
     }
     if (!this.activeTab) this.activeTab = this.tabs[0].id;
@@ -1248,7 +1381,7 @@ export class App {
       el.addEventListener("mousedown", (e) => this.startTabDrag(e, tab.id));
       list.appendChild(el);
     }
-    document.getElementById("btn-route")?.classList.toggle("active", this.wireStyle === "ortho");
+    document.getElementById("tabs")!.hidden = this.tabs.length < 2;
   }
 
   /** Liefert den Tab der Gesamtansicht und legt ihn bei Bedarf neu an. */
@@ -1369,6 +1502,7 @@ export class App {
     // Jeder Modul-Tab hält seine eigene Bearbeitungskopie; die Gesamtansicht
     // arbeitet währenddessen unverändert weiter.
     const session = this.sessions.get(tab.id);
+    if (session) this.historyOf(session.work);
     if (session) {
       if (this.circuit !== session.work) {
         this.circuit = session.work;
@@ -1407,9 +1541,9 @@ export class App {
       } else if (tab.kind === "module" && session) {
         this.setStatus(`Modul „${session.name}“ – „Speichern“ übernimmt die Änderungen.`);
       } else if (this.circuit.comps.size === 0) {
-        this.setStatus("Leere Ansicht – Bauteil links wählen.");
+        this.setStatus("Leere Fläche: links ein Bauteil wählen.");
       } else {
-        this.setStatus("Gesamtansicht – frei editierbar.");
+        this.setStatus("Bereit.");
       }
       this.updateStatus();
     }

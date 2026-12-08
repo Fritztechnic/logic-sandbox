@@ -1448,8 +1448,8 @@ console.log("Renderer zeichnet die gewählte Kabelführung");
     "Taktleitung blinkt sichtbar (Puls on/off unterschiedlich)",
     onStrokes.join("|") !== offStrokes.join("|")
   );
-  check("Taktleitung ist beim Puls an", onStrokes.includes("#b8f04a"), onStrokes.slice(0, 3).join(" "))
-  check("Taktleitung ist beim Puls aus", offStrokes.includes("#36484d"), offStrokes.slice(0, 3).join(" "));
+  check("Taktleitung ist beim Puls an", onStrokes.includes("#0b8a3e"), onStrokes.slice(0, 3).join(" "))
+  check("Taktleitung ist beim Puls aus", offStrokes.includes("#8a94a3"), offStrokes.slice(0, 3).join(" "));
 
   globals.window = prevWindow;
   globals.document = prevDocument;

@@ -1,5 +1,6 @@
-import "@fontsource-variable/schibsted-grotesk";
-import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/atkinson-hyperlegible-next";
+import "@fontsource-variable/atkinson-hyperlegible-mono";
+import { getTheme, setTheme } from "../theme";
 import "./tutorial.css";
 import { chapters } from "./content";
 import { h } from "./live";
@@ -27,7 +28,19 @@ const bar = h("div", "prog-bar");
 const barFill = h("div", "prog-fill");
 bar.append(barFill);
 const barText = h("span", "prog-text");
-topbar.append(menuBtn, title, h("span", "grow"), barText, bar, back);
+const themeBtn = h("button", "btn", "");
+themeBtn.type = "button";
+const paintTheme = () => (themeBtn.textContent = getTheme() === "dark" ? "Hell" : "Dunkel");
+themeBtn.addEventListener("click", () => {
+  setTheme(getTheme() === "dark" ? "light" : "dark");
+  paintTheme();
+  show(current); // Canvas-Schaltungen neu zeichnen
+});
+paintTheme();
+const printBtn = h("button", "btn", "Drucken");
+printBtn.type = "button";
+printBtn.addEventListener("click", () => window.print());
+topbar.append(menuBtn, title, h("span", "grow"), barText, bar, printBtn, themeBtn, back);
 side.id = "side";
 
 const links: HTMLAnchorElement[] = [];

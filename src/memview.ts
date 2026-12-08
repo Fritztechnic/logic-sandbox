@@ -402,8 +402,8 @@ function svg(w: number, h: number, body: string): string {
   return `<svg xmlns="${SVGNS}" viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px" font-family="JetBrains Mono Variable,ui-monospace,monospace" font-size="11">${body}</svg>`;
 }
 
-const HI = "#b8f04a";
-const LO = "#3f565b";
+const HI = "var(--green)";
+const LO = "var(--border-strong)";
 const col = (v: number): string => (v ? HI : LO);
 
 function diagramSvg(st: Open, ins: number[]): string {
@@ -420,11 +420,11 @@ function diagramSvg(st: Open, ins: number[]): string {
   const H = top + win.length * rowH + (isRam ? 90 : 50);
   const W = Math.max(760, mx + mw + 210);
   let s = "";
-  const t = (x: number, y: number, txt: string, c = "#92a8a6", anchor = "start"): void => {
+  const t = (x: number, y: number, txt: string, c = "var(--muted)", anchor = "start"): void => {
     s += `<text x="${x}" y="${y}" fill="${c}" text-anchor="${anchor}">${esc(txt)}</text>`;
   };
   // Adressleitungen
-  t(10, 16, `ADDR (${comp.addrWidth} Bit)`, "#5ad1e6");
+  t(10, 16, `ADDR (${comp.addrWidth} Bit)`, "var(--accent)");
   const shownA = Math.min(comp.addrWidth, 8);
   for (let i = 0; i < shownA; i++) {
     const bi = dec.bits.length - shownA + i;
@@ -437,52 +437,52 @@ function diagramSvg(st: Open, ins: number[]): string {
   if (comp.addrWidth > shownA) t(10, top + 6 + shownA * 14 + 8, `… (+${comp.addrWidth - shownA} höhere Bits)`);
   // Decoder
   const dh = win.length * rowH;
-  s += `<rect x="150" y="${top - 6}" width="110" height="${dh + 12}" rx="6" fill="#131c1f" stroke="#2e4249"/>`;
-  t(205, top + 8, "Adress-", "#e6efec", "middle");
-  t(205, top + 22, "Decoder", "#e6efec", "middle");
-  t(205, top + 38, `1 aus ${dec.rows}`, "#92a8a6", "middle");
+  s += `<rect x="150" y="${top - 6}" width="110" height="${dh + 12}" rx="6" fill="var(--surface-2)" stroke="var(--border-strong)"/>`;
+  t(205, top + 8, "Adress-", "var(--text)", "middle");
+  t(205, top + 22, "Decoder", "var(--text)", "middle");
+  t(205, top + 38, `1 aus ${dec.rows}`, "var(--muted)", "middle");
   // Wortleitungen + Zeilen
-  s += `<rect x="${mx - 10}" y="${top - 6}" width="${mw}" height="${dh + 12}" rx="6" fill="#0e1517" stroke="#2e4249"/>`;
+  s += `<rect x="${mx - 10}" y="${top - 6}" width="${mw}" height="${dh + 12}" rx="6" fill="var(--surface)" stroke="var(--border-strong)"/>`;
   win.forEach((r, i) => {
     const y = top + i * rowH + rowH / 2;
     const on = r === dec.row;
     s += `<line x1="260" y1="${y}" x2="${mx - 10}" y2="${y}" stroke="${on ? HI : LO}" stroke-width="${on ? 3 : 1.5}">${
       on ? '<animate attributeName="opacity" values="1;.55;1" dur="1.2s" repeatCount="indefinite"/>' : ""
     }</line>`;
-    t(266, y - 4, `WL${r}`, on ? HI : "#6f8886");
+    t(266, y - 4, `WL${r}`, on ? HI : "var(--faint)");
     const v = normWord(comp.data[r] ?? 0, comp.dataWidth);
     const bits = wordBits(v, comp.dataWidth).slice(-shownBits);
     bits.forEach((b, j) => {
       s += `<rect x="${mx + j * cw}" y="${y - 9}" width="${cw - 2}" height="18" rx="2" fill="${
-        on ? (b ? "#3b5a14" : "#19252a") : "#131c1f"
-      }" stroke="${on ? HI : "#1f2d32"}"/>`;
-      t(mx + j * cw + (cw - 2) / 2, y + 4, String(b), b ? (on ? HI : "#c6d6d3") : "#6f8886", "middle");
+        on ? (b ? "var(--green-soft)" : "var(--surface-3)") : "var(--surface-2)"
+      }" stroke="${on ? HI : "var(--border)"}"/>`;
+      t(mx + j * cw + (cw - 2) / 2, y + 4, String(b), b ? (on ? HI : "var(--text)") : "var(--faint)", "middle");
     });
   });
-  t(mx - 4, top - 14, `Speichermatrix ${dec.rows} × ${comp.dataWidth}${comp.dataWidth > 16 ? " (rechte 16 Bit)" : ""}`, "#5ad1e6");
+  t(mx - 4, top - 14, `Speichermatrix ${dec.rows} × ${comp.dataWidth}${comp.dataWidth > 16 ? " (rechte 16 Bit)" : ""}`, "var(--accent)");
   // Ausgangstreiber → DOUT
   const dx = mx + mw + 20;
   const my = top + dh / 2;
   const dout = normWord(comp.data[dec.row] ?? 0, comp.dataWidth);
   s += `<line x1="${mx + shownBits * cw + 6}" y1="${my}" x2="${dx}" y2="${my}" stroke="${HI}" stroke-width="3"/>`;
-  s += `<polygon points="${dx},${my - 22} ${dx + 40},${my - 10} ${dx + 40},${my + 10} ${dx},${my + 22}" fill="#131c1f" stroke="#2e4249"/>`;
-  t(dx + 20, my + 4, "Mux", "#e6efec", "middle");
-  t(dx, my - 28, "Ausgangstreiber", "#92a8a6");
+  s += `<polygon points="${dx},${my - 22} ${dx + 40},${my - 10} ${dx + 40},${my + 10} ${dx},${my + 22}" fill="var(--surface-2)" stroke="var(--border-strong)"/>`;
+  t(dx + 20, my + 4, "Mux", "var(--text)", "middle");
+  t(dx, my - 28, "Ausgangstreiber", "var(--muted)");
   s += `<line x1="${dx + 40}" y1="${my}" x2="${dx + 90}" y2="${my}" stroke="${col(dout ? 1 : 0)}" stroke-width="3"/>`;
-  t(dx + 94, my - 4, isRam ? "DOUT" : "DATA", "#5ad1e6");
+  t(dx + 94, my - 4, isRam ? "DOUT" : "DATA", "var(--accent)");
   t(dx + 94, my + 12, formatWord(dout, comp.dataWidth, "hex"), HI);
   if (isRam) {
     const wy = top + dh + 26;
     const we = (ins[2] ?? 0) & 1;
     const clk = (ins[3] ?? 0) & 1;
     const din = normWord(ins[1] ?? 0, comp.dataWidth);
-    s += `<rect x="150" y="${wy - 6}" width="${mx + mw - 160}" height="46" rx="6" fill="#131c1f" stroke="#2e4249"/>`;
-    t(160, wy + 8, "Schreibpfad:", "#f0b44c");
-    t(160, wy + 26, `DIN ${formatWord(din, comp.dataWidth, "hex")}`, "#e6efec");
+    s += `<rect x="150" y="${wy - 6}" width="${mx + mw - 160}" height="46" rx="6" fill="var(--surface-2)" stroke="var(--border-strong)"/>`;
+    t(160, wy + 8, "Schreibpfad:", "var(--amber)");
+    t(160, wy + 26, `DIN ${formatWord(din, comp.dataWidth, "hex")}`, "var(--text)");
     t(300, wy + 26, `WE=${we}`, col(we));
     t(360, wy + 26, `CLK=${clk}`, col(clk));
-    t(440, wy + 26, we ? "↑ Flanke schreibt DIN in die aktive Zeile" : "WE=0: Zeile bleibt unverändert", "#92a8a6");
-    s += `<line x1="${mx + 30}" y1="${wy - 6}" x2="${mx + 30}" y2="${top + dh + 6}" stroke="${we ? "#f0b44c" : LO}" stroke-width="2" stroke-dasharray="4 3"/>`;
+    t(440, wy + 26, we ? "↑ Flanke schreibt DIN in die aktive Zeile" : "WE=0: Zeile bleibt unverändert", "var(--muted)");
+    s += `<line x1="${mx + 30}" y1="${wy - 6}" x2="${mx + 30}" y2="${top + dh + 6}" stroke="${we ? "var(--amber)" : LO}" stroke-width="2" stroke-dasharray="4 3"/>`;
   }
   return svg(W, H, s);
 }
@@ -507,11 +507,11 @@ function lessonHtml(comp: Comp): string {
 function cellSvg(st: Open): string {
   const s = cellState(st.cell);
   let g = "";
-  const t = (x: number, y: number, txt: string, c = "#92a8a6", a = "start"): void => {
+  const t = (x: number, y: number, txt: string, c = "var(--muted)", a = "start"): void => {
     g += `<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}">${esc(txt)}</text>`;
   };
   const sw = (id: string, y: number, label: string, v: number): void => {
-    g += `<g data-in="${id}" style="cursor:pointer"><rect x="6" y="${y - 12}" width="54" height="24" rx="5" fill="#131c1f" stroke="${col(v)}"/>`;
+    g += `<g data-in="${id}" style="cursor:pointer"><rect x="6" y="${y - 12}" width="54" height="24" rx="5" fill="var(--surface-2)" stroke="${col(v)}"/>`;
     g += `<text x="33" y="${y + 4}" fill="${col(v)}" text-anchor="middle">${label}=${v}</text></g>`;
     g += `<line x1="60" y1="${y}" x2="90" y2="${y}" stroke="${col(v)}" stroke-width="2"/>`;
   };
@@ -519,28 +519,28 @@ function cellSvg(st: Open): string {
   sw("wl", 100, "WL", s.wl);
   sw("we", 160, "WE", s.we);
   // AND (Schreibfreigabe)
-  g += `<path d="M90 110 h22 a20 20 0 0 1 0 40 h-22 z" fill="#131c1f" stroke="#2e4249"/>`;
-  t(104, 134, "&", "#e6efec", "middle");
+  g += `<path d="M90 110 h22 a20 20 0 0 1 0 40 h-22 z" fill="var(--surface-2)" stroke="var(--border-strong)"/>`;
+  t(104, 134, "&", "var(--text)", "middle");
   g += `<line x1="90" y1="100" x2="90" y2="118" stroke="${col(s.wl)}" stroke-width="2"/>`;
   g += `<line x1="90" y1="160" x2="90" y2="142" stroke="${col(s.we)}" stroke-width="2"/>`;
   g += `<line x1="132" y1="130" x2="190" y2="130" stroke="${col(s.write)}" stroke-width="2"/><line x1="190" y1="130" x2="190" y2="70" stroke="${col(s.write)}" stroke-width="2"/>`;
   t(140, 124, "schreiben", col(s.write));
   // Latch
   g += `<line x1="90" y1="40" x2="170" y2="40" stroke="${col(s.d)}" stroke-width="2"/>`;
-  g += `<rect x="170" y="20" width="84" height="60" rx="6" fill="#131c1f" stroke="${col(s.q)}"/>`;
-  t(212, 44, "D-Latch", "#e6efec", "middle");
+  g += `<rect x="170" y="20" width="84" height="60" rx="6" fill="var(--surface-2)" stroke="${col(s.q)}"/>`;
+  t(212, 44, "D-Latch", "var(--text)", "middle");
   t(212, 62, `Q = ${s.q}`, col(s.q), "middle");
   t(176, 36, "D");
   t(176, 78, "EN");
   g += `<line x1="190" y1="70" x2="190" y2="80" stroke="${col(s.write)}" stroke-width="2"/>`;
   // Lese-UND
   g += `<line x1="254" y1="50" x2="290" y2="50" stroke="${col(s.q)}" stroke-width="2"/>`;
-  g += `<path d="M290 40 h20 a20 20 0 0 1 0 40 h-20 z" fill="#131c1f" stroke="#2e4249"/>`;
-  t(302, 64, "&", "#e6efec", "middle");
+  g += `<path d="M290 40 h20 a20 20 0 0 1 0 40 h-20 z" fill="var(--surface-2)" stroke="var(--border-strong)"/>`;
+  t(302, 64, "&", "var(--text)", "middle");
   g += `<line x1="90" y1="100" x2="270" y2="100" stroke="${col(s.wl)}" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="270" y1="100" x2="270" y2="70" stroke="${col(s.wl)}" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="270" y1="70" x2="290" y2="70" stroke="${col(s.wl)}" stroke-width="1.5"/>`;
   g += `<line x1="330" y1="60" x2="380" y2="60" stroke="${col(s.out)}" stroke-width="3"/>`;
   t(384, 64, `Bitleitung = ${s.out}`, col(s.out));
-  t(330, 36, "lesen", "#92a8a6", "middle");
+  t(330, 36, "lesen", "var(--muted)", "middle");
   return svg(560, 200, g);
 }
 
@@ -557,11 +557,11 @@ function romDiodeSvg(st: Open, active: number): string {
     const y = 30 + i * rh;
     const on = r === active;
     g += `<line x1="46" y1="${y}" x2="${60 + nb * cw}" y2="${y}" stroke="${on ? HI : LO}" stroke-width="${on ? 3 : 1.5}"/>`;
-    g += `<text x="4" y="${y + 4}" fill="${on ? HI : "#6f8886"}">WL${r}</text>`;
+    g += `<text x="4" y="${y + 4}" fill="${on ? HI : "var(--faint)"}">WL${r}</text>`;
     bitsOf(r).forEach((b, j) => {
       if (!b) return;
       const x = 70 + j * cw;
-      g += `<path d="M${x - 6} ${y} h12 M${x - 4} ${y + 2} l4 8 l4 -8 z" fill="${on ? HI : "#6f8886"}" stroke="${on ? HI : "#6f8886"}"/>`;
+      g += `<path d="M${x - 6} ${y} h12 M${x - 4} ${y + 2} l4 8 l4 -8 z" fill="${on ? HI : "var(--faint)"}" stroke="${on ? HI : "var(--faint)"}"/>`;
     });
   });
   const bot = 30 + win.length * rh;
@@ -569,9 +569,9 @@ function romDiodeSvg(st: Open, active: number): string {
     const x = 70 + j * cw;
     g += `<line x1="${x}" y1="14" x2="${x}" y2="${bot}" stroke="${col(b)}" stroke-width="2"/>`;
     g += `<text x="${x}" y="${bot + 16}" fill="${col(b)}" text-anchor="middle">${b}</text>`;
-    g += `<text x="${x}" y="${bot + 30}" fill="#6f8886" text-anchor="middle">D${nb - 1 - j}</text>`;
+    g += `<text x="${x}" y="${bot + 30}" fill="var(--faint)" text-anchor="middle">D${nb - 1 - j}</text>`;
   });
-  g += `<text x="4" y="${bot + 16}" fill="#92a8a6">DATA</text>`;
+  g += `<text x="4" y="${bot + 16}" fill="var(--muted)">DATA</text>`;
   return svg(70 + nb * cw + 20, bot + 40, g);
 }
 

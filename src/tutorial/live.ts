@@ -290,8 +290,8 @@ export class LiveCircuit {
     ctx.setTransform(dpr * this.view.zoom, 0, 0, dpr * this.view.zoom, dpr * this.view.panX, dpr * this.view.panY);
     ctx.lineWidth = 1 / this.view.zoom;
     ctx.setLineDash([6, 4]);
-    ctx.strokeStyle = "rgba(90,209,230,0.35)";
-    ctx.fillStyle = "rgba(90,209,230,0.8)";
+    ctx.strokeStyle = "rgba(31,79,191,0.45)";
+    ctx.fillStyle = "rgba(31,79,191,0.9)";
     ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
     for (const r of this.rig.regions) {
       ctx.strokeRect(r.x * CELL, r.y * CELL, r.w * CELL, r.h * CELL);

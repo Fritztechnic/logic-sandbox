@@ -12,40 +12,53 @@
       <header id="toolbar">
         <div class="brand">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 8h5M3 16h5M15 12h4" />
+            <path d="M3 8h5M3 16h5M15 12h6" />
             <path d="M8 4.5h4.5a7.5 7.5 0 0 1 0 15H8z" />
-            <circle class="pulse" cx="21" cy="12" r="1.6" />
           </svg>
-          <span>Logic<b>/</b>Sandbox</span>
+          <span>Logic Sandbox</span>
         </div>
         <div class="tools">
-          <button id="btn-run" class="btn primary" title="Simulation starten/anhalten (Leertaste)">Start</button>
-          <button id="btn-step" class="btn" title="Einen Takt weiterschalten (S)">Schritt</button>
-          <button id="btn-reset" class="btn" title="Zustand zurücksetzen (R)">Reset</button>
-          <button id="btn-full" class="btn" title="Ganze Schaltung einpassen – Module bleiben kompakt">Gesamt</button>
-          <button id="btn-expand" class="btn" title="Alle Module entpackt anzeigen (nur Ansehen)">Entpackt</button>
-          <button id="btn-route" class="btn" title="Kabelführung umschalten: geschwungen oder rechtwinklig, an Modulen vorbei">Bahn: Kurven</button>
-          <span class="sep"></span>
+          <button id="btn-run" class="btn primary" title="Takt starten/anhalten (Leertaste)">Start</button>
+          <button id="btn-step" class="btn" title="Einen Takt weiterschalten (S)">Einzelschritt</button>
+          <button id="btn-reset" class="btn" title="Speicher und Zähler auf 0 setzen (R)">Zurücksetzen</button>
           <label class="speed">
-            <span class="label">Takt</span>
+            <span>Takt</span>
             <input id="speed" type="range" min="0" max="1000" step="1" value="150" aria-label="Taktfrequenz" />
             <span id="speed-label">8 Hz</span>
           </label>
+          <span class="sep"></span>
+          <button id="btn-undo" class="btn" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
+          <button id="btn-redo" class="btn" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
         </div>
         <div class="tools right">
-          <label class="example">
-            <span class="label">Beispiel</span>
-            <select id="examples">
-              <option value="">Laden …</option>
-            </select>
-          </label>
-          <span class="sep"></span>
-          <a class="btn" href="/cpu8bit/" style="text-decoration:none;display:inline-flex;align-items:center" title="Interaktive Anleitung: 8-Bit-CPU vom Halbaddierer bis zur CPU">Anleitung</a>
-          <button id="btn-code" class="btn" title="Assembler-/Mikrocode-Fenster">Code</button>
-          <button id="btn-export" class="btn" title="Schaltung als JSON speichern">Export</button>
-          <button id="btn-import" class="btn" title="Schaltung aus JSON laden">Import</button>
+          <select id="examples" aria-label="Beispiel laden">
+            <option value="">Beispiel laden …</option>
+          </select>
+          <button id="btn-table" class="btn" title="Alle Eingangskombinationen durchprobieren">Wahrheitstabelle</button>
+          <a class="btn" href="/cpu8bit/" title="Lernkurs mit Aufgaben: vom Gatter zur CPU">Anleitung</a>
+          <details class="menu">
+            <summary class="btn">Ansicht</summary>
+            <div class="menu-list">
+              <button id="btn-theme" type="button">Dunkles Design</button>
+              <button id="btn-symbols" type="button">DIN-Schaltzeichen</button>
+              <button id="btn-route" type="button">Kabel: eckig</button>
+              <button id="btn-full" type="button">Schaltung einpassen</button>
+              <hr />
+              <button id="btn-expand" type="button">Module entpackt zeigen</button>
+              <button id="btn-code" type="button">Assembler öffnen</button>
+            </div>
+          </details>
+          <details class="menu">
+            <summary class="btn">Datei</summary>
+            <div class="menu-list">
+              <button id="btn-export" type="button">Als Datei speichern</button>
+              <button id="btn-import" type="button">Datei öffnen …</button>
+              <hr />
+              <button id="btn-clear" type="button" class="danger">Alles löschen …</button>
+            </div>
+          </details>
           <input id="import-file" type="file" accept="application/json" hidden />
-          <button id="btn-clear" class="btn danger" title="Alles löschen">Leeren</button>
+          <button id="btn-help" class="btn" title="Bedienung (?)">Hilfe</button>
         </div>
       </header>
 
@@ -80,24 +93,17 @@
           </div>
           <div id="empty-hint">
             <div class="empty-inner">
-              <h2>Schaltungen aus Logikgattern</h2>
-              <p>Bauteil links wählen und auf die Fläche klicken. Von einem Ausgangs-Pin zu einem Eingangs-Pin ziehen, um zu verbinden.</p>
-              <div class="hint-keys">
-                <span><kbd>Mausrad</kbd> Zoom</span>
-                <span><kbd>Ziehen</kbd> Auswahlrahmen</span>
-                <span><kbd>Shift</kbd> + <kbd>Klick</kbd> dazuwählen</span>
-                <span><kbd>Pfeiltasten</kbd> Verschieben (<kbd>Shift</kbd> 5 Zellen)</span>
-                <span><kbd>Mittlere Maus</kbd> Ansicht schieben</span>
-                <span><kbd>Rechtsklick</kbd> Löschen</span>
-                <span><kbd>Entf</kbd> Auswahl löschen</span>
-                <span><kbd>Strg</kbd> + <kbd>D</kbd> Duplizieren</span>
-                <span><kbd>Strg</kbd> + <kbd>C</kbd> / <kbd>V</kbd> Kopieren</span>
-                <span><kbd>M</kbd> Massen-Verbindung (Quellen markieren, Ziel klicken)</span>
-                <span><kbd>Esc</kbd> Abbrechen</span>
-                <span><kbd>Leertaste</kbd> Start/Stopp</span>
-                <span><kbd>S</kbd> Einzelschritt</span>
-                <span><kbd>R</kbd> Zurücksetzen</span>
-                <span>Pin auf falsche Breite ziehen: Bit wählen / replizieren</span>
+              <h1>Neue Schaltung</h1>
+              <ol>
+                <li>Links ein Bauteil anklicken, dann auf die Fläche klicken.</li>
+                <li>Von einem Ausgang zu einem Eingang ziehen, um sie zu verbinden.</li>
+                <li>Einen Schalter (Eingang) anklicken, um 0 und 1 umzuschalten.</li>
+              </ol>
+              <p>Oder mit einem Beispiel anfangen:</p>
+              <div class="starters">
+                <button class="btn" type="button" data-example="0">Halbaddierer</button>
+                <button class="btn" type="button" data-example="1">Volladdierer</button>
+                <button class="btn" type="button" data-example="5">4-Bit-Zähler</button>
               </div>
             </div>
           </div>
@@ -135,6 +141,36 @@
           </div>
         </div>
       </section>
+
+      <dialog id="table-dialog" aria-labelledby="table-title">
+        <h2 id="table-title">Wahrheitstabelle</h2>
+        <div id="table-body"></div>
+        <form method="dialog" class="dialog-actions">
+          <button type="button" id="btn-table-copy" class="btn">Kopieren</button>
+          <button type="button" id="btn-table-print" class="btn">Drucken</button>
+          <button class="btn primary">Schließen</button>
+        </form>
+      </dialog>
+
+      <dialog id="help-dialog" aria-labelledby="help-title">
+        <h2 id="help-title">Bedienung</h2>
+        <p>Grün und dick = 1, grau und dünn = 0. Blaue Leitungen sind Busse mit mehreren Bits.</p>
+        <dl class="keys">
+          <dt><kbd>Mausrad</kbd></dt><dd>Zoomen</dd>
+          <dt><kbd>Mittlere Maustaste</kbd></dt><dd>Fläche verschieben</dd>
+          <dt><kbd>Ziehen</kbd></dt><dd>Mehrere Bauteile einrahmen</dd>
+          <dt><kbd>Shift</kbd> + <kbd>Klick</kbd></dt><dd>Zur Auswahl hinzufügen</dd>
+          <dt><kbd>Pfeiltasten</kbd></dt><dd>Auswahl verschieben (mit Shift 5 Felder)</dd>
+          <dt><kbd>Rechtsklick</kbd> oder <kbd>Entf</kbd></dt><dd>Löschen</dd>
+          <dt><kbd>Strg</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></dt><dd>Rückgängig / Wiederholen</dd>
+          <dt><kbd>Strg</kbd> + <kbd>C</kbd> / <kbd>V</kbd> / <kbd>D</kbd></dt><dd>Kopieren / Einfügen / Duplizieren</dd>
+          <dt><kbd>M</kbd></dt><dd>Viele Leitungen auf einmal: Quellen markieren, Ziel anklicken</dd>
+          <dt><kbd>Leertaste</kbd></dt><dd>Takt starten und anhalten</dd>
+          <dt><kbd>S</kbd> / <kbd>R</kbd></dt><dd>Einzelschritt / Zurücksetzen</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Aktion abbrechen</dd>
+        </dl>
+        <form method="dialog" class="dialog-actions"><button class="btn primary">Schließen</button></form>
+      </dialog>
 
       <footer id="status">
         <span id="status-left">Bereit.</span>
